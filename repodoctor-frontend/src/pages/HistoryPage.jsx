@@ -1,6 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAllAnalyses, getDashboard, deleteAnalysis, getPdfReportUrl, getErrorMessage } from "../api.js";
 
+// Helper for grade colors
+function getGradeColorClass(grade) {
+  if (!grade) return 'grade-neutral';
+  if (grade.startsWith('A')) return 'grade-excellent';
+  if (grade.startsWith('B')) return 'grade-good';
+  if (grade.startsWith('C')) return 'grade-fair';
+  if (grade.startsWith('D')) return 'grade-poor';
+  return 'grade-critical';
+}
+
 function HistoryPage() {
   const [analyses, setAnalyses] = useState([]);
   const [dashboard, setDashboard] = useState(null);
@@ -50,8 +60,6 @@ function HistoryPage() {
   const formatDate = (value) => {
     if (!value) return "—";
     
-    // Spring Boot LocalDateTime sends without timezone (e.g. "2026-07-23T18:28:00")
-    // If it's missing 'Z' or offset, append 'Z' to treat it as UTC from backend.
     let dateStr = String(value);
     if (dateStr.includes("T") && !dateStr.endsWith("Z") && !dateStr.match(/[+-]\d{2}:\d{2}$/)) {
       dateStr += "Z";
@@ -72,7 +80,6 @@ function HistoryPage() {
     return String(value).replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
 
-  // Filter by search
   const filtered = analyses.filter((a) => {
     const query = searchQuery.toLowerCase();
     if (!query) return true;
@@ -81,7 +88,6 @@ function HistoryPage() {
     return name.includes(query) || owner.includes(query) || `${owner}/${name}`.includes(query);
   });
 
-  // Sort by date
   const sorted = [...filtered].sort((a, b) => {
     let dateStrA = a.analysisDate ? String(a.analysisDate) : "";
     let dateStrB = b.analysisDate ? String(b.analysisDate) : "";
@@ -127,14 +133,28 @@ function HistoryPage() {
 
       {/* Error */}
       {error && (
-        <div className="error-message" role="alert">
-          <strong>Error:</strong> {error}
+        <div className="error-card" role="alert">
+          <div className="error-card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div className="error-card-content">
+            <p className="error-card-title">Error</p>
+            <p className="error-card-message">{error}</p>
+          </div>
         </div>
       )}
 
       {/* Controls */}
       <section className="history-controls">
         <div className="search-box">
+          <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
           <input
             type="text"
             placeholder="Search by repository name or owner..."
@@ -229,6 +249,8 @@ function HistoryPage() {
 }
 
 function HistoryRow({ item, formatDate, formatLabel, isExpanded, onToggleExpand, onDownloadPdf, onDelete }) {
+  const gradeClass = getGradeColorClass(item.grade);
+  
   return (
     <>
       <tr className={isExpanded ? "expanded-row" : ""}>
@@ -242,7 +264,7 @@ function HistoryRow({ item, formatDate, formatLabel, isExpanded, onToggleExpand,
           <span className="score-badge">{item.overallScore ?? "—"}</span>
         </td>
         <td>
-          <span className="grade-badge">{item.grade || "—"}</span>
+          <span className={`grade-badge ${gradeClass}`}>{item.grade || "—"}</span>
         </td>
         <td>{formatDate(item.analysisDate)}</td>
         <td>

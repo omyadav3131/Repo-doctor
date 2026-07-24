@@ -1,0 +1,81 @@
+/* ============================================================
+   DESIGN TOKENS — RepoDoctor
+   Single source of truth for all visual properties.
+   Every component references ONLY these variables.
+   ============================================================ */
+
+:root {
+  /* ── Surface colors ── */
+  --bg-root:           #09090b;
+  --bg-surface:        #111113;
+  --bg-elevated:       #18181b;
+  --bg-hover:          #1f1f23;
+  --bg-input:          #0c0c0e;
+
+  /* ── Border colors ── */
+  --border:            rgba(255, 255, 255, 0.07);
+  --border-subtle:     rgba(255, 255, 255, 0.04);
+  --border-focus:      rgba(99, 102, 241, 0.5);
+
+  /* ── Text colors ── */
+  --text-primary:      #fafafa;
+  --text-secondary:    #a1a1aa;
+  --text-muted:        #71717a;
+  --text-faint:        #52525b;
+
+  /* ── Accent — single indigo ── */
+  --accent:            #6366f1;
+  --accent-hover:      #818cf8;
+  --accent-muted:      #a5b4fc;
+  --accent-subtle:     rgba(99, 102, 241, 0.10);
+  --accent-ring:       rgba(99, 102, 241, 0.25);
+
+  /* ── Semantic ── */
+  --success:           #22c55e;
+  --success-subtle:    rgba(34, 197, 94, 0.12);
+  --warning:           #f59e0b;
+  --warning-subtle:    rgba(245, 158, 11, 0.12);
+  --error:             #ef4444;
+  --error-subtle:      rgba(239, 68, 68, 0.10);
+
+  /* ── Spacing (4px grid) ── */
+  --sp-1: 4px;   --sp-2: 8px;   --sp-3: 12px;  --sp-4: 16px;
+  --sp-5: 20px;  --sp-6: 24px;  --sp-8: 32px;  --sp-10: 40px;
+  --sp-12: 48px; --sp-16: 64px; --sp-20: 80px;
+
+  /* ── Radius ── */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   18px;
+  --radius-full: 9999px;
+
+  /* ── Type scale ── */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --text-xs:    0.75rem;    /* 12px */
+  --text-sm:    0.8125rem;  /* 13px */
+  --text-base:  0.875rem;   /* 14px */
+  --text-md:    1rem;       /* 16px */
+  --text-lg:    1.125rem;   /* 18px */
+  --text-xl:    1.25rem;    /* 20px */
+  --text-2xl:   1.5rem;     /* 24px */
+  --text-3xl:   1.875rem;   /* 30px */
+  --text-4xl:   2.25rem;    /* 36px */
+  --text-hero:  clamp(2.75rem, 5vw, 4.25rem);
+
+  /* ── Font weights ── */
+  --weight-normal:    400;
+  --weight-medium:    500;
+  --weight-semibold:  600;
+  --weight-bold:      700;
+  --weight-extrabold: 800;
+
+  /* ── Motion ── */
+  --ease:        cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast:    150ms;
+  --dur-normal:  200ms;
+  --dur-slow:    300ms;
+
+  /* ── Layout ── */
+  --content-max: 1100px;
+}

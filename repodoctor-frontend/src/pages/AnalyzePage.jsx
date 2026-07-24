@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { analyzeRepository, getPdfReportUrl, getErrorMessage } from "../api.js";
 
 const LOADING_STEPS = [
@@ -9,6 +9,26 @@ const LOADING_STEPS = [
   "Building recommendations...",
 ];
 
+// Helper to determine grade color class
+function getGradeColorClass(grade) {
+  if (!grade) return 'grade-neutral';
+  if (grade.startsWith('A')) return 'grade-excellent';
+  if (grade.startsWith('B')) return 'grade-good';
+  if (grade.startsWith('C')) return 'grade-fair';
+  if (grade.startsWith('D')) return 'grade-poor';
+  return 'grade-critical';
+}
+
+// Helper to determine score color class
+function getScoreColorClass(score) {
+  if (score == null) return 'score-neutral';
+  if (score >= 85) return 'score-excellent';
+  if (score >= 70) return 'score-good';
+  if (score >= 50) return 'score-fair';
+  if (score >= 35) return 'score-poor';
+  return 'score-critical';
+}
+
 function AnalyzePage() {
   const [repositoryUrl, setRepositoryUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,6 +36,14 @@ function AnalyzePage() {
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState("");
   const [recommendationFilter, setRecommendationFilter] = useState("ALL");
+  const [repoInfoExpanded, setRepoInfoExpanded] = useState(false);
+
+  // Clear intervals on unmount
+  useEffect(() => {
+    return () => {
+      // Any cleanup needed
+    };
+  }, []);
 
   const handleAnalyze = async () => {
     const trimmed = repositoryUrl.trim();
@@ -34,6 +62,7 @@ function AnalyzePage() {
     setError("");
     setAnalysis(null);
     setRecommendationFilter("ALL");
+    setRepoInfoExpanded(false);
     setLoadingStep(0);
 
     const stepInterval = setInterval(() => {
@@ -81,11 +110,21 @@ function AnalyzePage() {
     { label: "Code Quality", result: analysis?.codeQuality },
   ];
 
+  const finalScore = analysis?.overall?.score ?? 0;
+  const grade = analysis?.overall?.grade || "N/A";
+  const gradeClass = getGradeColorClass(grade);
+  const ringOffset = 314 - (314 * finalScore) / 100;
+
   return (
     <>
       {/* Hero Section */}
       <section className="hero">
-        <div className="hero-badge">GitHub Repository Quality Analysis</div>
+        <div className="hero-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Repository Health Analysis
+        </div>
         <h2>
           Diagnose your repository.
           <br />
@@ -99,34 +138,56 @@ function AnalyzePage() {
 
       {/* Analyzer Input */}
       <section className="analyzer-card">
-        <div className="card-heading">
-          <h3>Analyze Repository</h3>
-          <p>Enter a public GitHub repository URL.</p>
-        </div>
-
         <div className="input-group">
-          <input
-            type="text"
-            value={repositoryUrl}
-            onChange={(e) => setRepositoryUrl(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !loading) handleAnalyze(); }}
-            placeholder="https://github.com/owner/repository"
-            disabled={loading}
-          />
+          <div className="input-wrapper">
+            <svg className="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+            </svg>
+            <input
+              type="text"
+              value={repositoryUrl}
+              onChange={(e) => setRepositoryUrl(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !loading) handleAnalyze(); }}
+              placeholder="https://github.com/owner/repository"
+              disabled={loading}
+            />
+          </div>
           <button type="button" onClick={handleAnalyze} disabled={loading}>
             {loading ? (
               <>
-                <span className="spinner" /> {LOADING_STEPS[loadingStep]}
+                <span className="spinner" /> Analyzing…
               </>
             ) : (
-              "Analyze Repository"
+              <>
+                Analyze
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                  <polyline points="12 5 19 12 12 19"/>
+                </svg>
+              </>
             )}
           </button>
         </div>
 
         {error && (
-          <div className="error-message" role="alert">
-            <strong>Error:</strong> {error}
+          <div className="error-card" role="alert">
+            <div className="error-card-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <div className="error-card-content">
+              <p className="error-card-title">Analysis failed</p>
+              <p className="error-card-message">{error}</p>
+            </div>
+            <button type="button" className="error-card-dismiss" onClick={() => setError("")} aria-label="Dismiss error">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
           </div>
         )}
       </section>
@@ -134,19 +195,59 @@ function AnalyzePage() {
       {/* Loading Progress */}
       {loading && (
         <section className="loading-section">
-          <div className="loading-progress">
+          <div className="loading-header">
+            <div className="loading-spinner-ring">
+              <svg className="loading-ring-svg" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border)" strokeWidth="3"/>
+                <circle cx="24" cy="24" r="20" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray="126" strokeDashoffset="80" className="loading-ring-arc"/>
+              </svg>
+            </div>
+            <div>
+              <h3 className="loading-title">Analyzing repository</h3>
+              <p className="loading-subtitle">This usually takes 15–30 seconds</p>
+            </div>
+          </div>
+          <div className="loading-steps">
             {LOADING_STEPS.map((step, index) => (
               <div
                 key={step}
                 className={`loading-step ${index < loadingStep ? "done" : ""} ${index === loadingStep ? "active" : ""}`}
               >
                 <div className="step-indicator">
-                  {index < loadingStep ? "✓" : index === loadingStep ? <span className="dot-pulse" /> : (index + 1)}
+                  {index < loadingStep ? (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  ) : index === loadingStep ? (
+                    <span className="step-pulse" />
+                  ) : (
+                    <span className="step-number">{index + 1}</span>
+                  )}
                 </div>
-                <span>{step}</span>
+                <span className="step-label">{step}</span>
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Empty State */}
+      {!analysis && !loading && !error && (
+        <section className="empty-state-section">
+          <div className="empty-state-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+          </div>
+          <h3 className="empty-state-title">Ready to diagnose</h3>
+          <p className="empty-state-text">
+            Enter a public GitHub repository URL above to get a comprehensive
+            health analysis with actionable recommendations.
+          </p>
         </section>
       )}
 
@@ -172,60 +273,94 @@ function AnalyzePage() {
             </div>
           </div>
 
-          {/* Repository Info */}
-          <div className="section-header">
-            <span className="section-label">REPOSITORY INFORMATION</span>
-            <h3>Repository Details</h3>
+          {/* OVERALL SCORE HERO (Stage 2) */}
+          <div className={`score-hero ${gradeClass}`}>
+            <div className="score-hero-ring">
+              <svg viewBox="0 0 120 120" className="radial-ring">
+                <circle className="ring-bg" cx="60" cy="60" r="50" strokeWidth="8" />
+                <circle className="ring-fill" cx="60" cy="60" r="50" strokeWidth="8"
+                        strokeDasharray="314" strokeDashoffset={ringOffset} />
+              </svg>
+              <div className="ring-content">
+                <span className="ring-score">{finalScore}</span>
+                <span className="ring-max">/100</span>
+              </div>
+            </div>
+            
+            <div className="score-hero-details">
+              <div className="hero-grade">
+                <span className="grade-label">Overall Grade</span>
+                <strong className="grade-value">{grade}</strong>
+              </div>
+              <div className="hero-metrics-grid">
+                <MetricCard label="Base Score" value={analysis.overall?.baseScore} suffix="/100" />
+                <MetricCard label="Type" value={formatLabel(analysis.overall?.repositoryType)} />
+                <MetricCard label="Issues" value={recommendations.length} />
+              </div>
+            </div>
           </div>
 
-          <div className="repo-info-grid">
-            <InfoItem label="Owner" value={analysis.repository?.owner} />
-            <InfoItem label="Name" value={analysis.repository?.repository} />
-            <InfoItem label="Description" value={analysis.repository?.description || "No description"} />
-            <InfoItem label="Stars" value={analysis.repository?.stars} />
-            <InfoItem label="Forks" value={analysis.repository?.forks} />
-            <InfoItem label="Watchers" value={analysis.repository?.watchers} />
-            <InfoItem label="Open Issues" value={analysis.repository?.openIssues} />
-            <InfoItem label="Language" value={analysis.repository?.language || "Not specified"} />
-            <InfoItem label="License" value={analysis.repository?.license || "None"} />
-            <InfoItem label="Default Branch" value={analysis.repository?.defaultBranch} />
-            <InfoItem label="Last Updated" value={analysis.repository?.lastUpdated
-              ? new Date(analysis.repository.lastUpdated).toLocaleDateString() : "—"} />
+          {/* Repository Info (Stage 3 - Collapsible) */}
+          <div className="collapsible-section">
+            <button type="button" className="collapsible-header" onClick={() => setRepoInfoExpanded(!repoInfoExpanded)}>
+              <div className="collapsible-title">
+                <span className="section-label">REPOSITORY INFORMATION</span>
+                <h3>Repository Details</h3>
+              </div>
+              <div className={`chevron-icon ${repoInfoExpanded ? 'expanded' : ''}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </button>
+            
+            {repoInfoExpanded && (
+              <div className="repo-info-grid">
+                <InfoItem label="Owner" value={analysis.repository?.owner} />
+                <InfoItem label="Name" value={analysis.repository?.repository} />
+                <InfoItem label="Description" value={analysis.repository?.description || "No description"} />
+                <InfoItem label="Stars" value={analysis.repository?.stars} />
+                <InfoItem label="Forks" value={analysis.repository?.forks} />
+                <InfoItem label="Watchers" value={analysis.repository?.watchers} />
+                <InfoItem label="Open Issues" value={analysis.repository?.openIssues} />
+                <InfoItem label="Language" value={analysis.repository?.language || "Not specified"} />
+                <InfoItem label="License" value={analysis.repository?.license || "None"} />
+                <InfoItem label="Default Branch" value={analysis.repository?.defaultBranch} />
+                <InfoItem label="Last Updated" value={analysis.repository?.lastUpdated
+                  ? new Date(analysis.repository.lastUpdated).toLocaleDateString() : "—"} />
+              </div>
+            )}
           </div>
 
-          {/* Overall Score */}
-          <div className="overview-grid">
-            <MetricCard label="Final Score" value={analysis.overall?.score} suffix="/100" featured />
-            <MetricCard label="Base Score" value={analysis.overall?.baseScore} suffix="/100" />
-            <MetricCard label="Grade" value={analysis.overall?.grade} />
-            <MetricCard label="Repository Type" value={formatLabel(analysis.overall?.repositoryType)} />
-            <MetricCard label="Recommendations" value={recommendations.length} />
-            <MetricCard label="Health" value={formatLabel(analysis.overall?.repositoryHealth)} />
-          </div>
-
-          {/* Adjustments */}
+          {/* Adjustments (Stage 3 callout style) */}
           {analysis.overall?.adjustments && Object.keys(analysis.overall.adjustments).length > 0 && (
-            <div className="partial-warning" style={{marginTop: "20px"}}>
-              <h4>⚖️ Scoring Adjustments</h4>
-              <ul className="warning-list">
-                {Object.entries(analysis.overall.adjustments).map(([key, val], i) => (
-                  <li key={i}><strong>{key}:</strong> {val}</li>
-                ))}
-              </ul>
+            <div className="callout-card callout-warning">
+              <div className="callout-icon">⚖️</div>
+              <div className="callout-content">
+                <h4>Scoring Adjustments</h4>
+                <ul className="callout-list">
+                  {Object.entries(analysis.overall.adjustments).map(([key, val], i) => (
+                    <li key={i}><strong>{key}:</strong> {val}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
 
           {/* Warnings */}
           {analysis.warnings?.length > 0 && (
-            <div className="partial-warning" role="alert" style={{marginTop: "20px"}}>
-              <h4>⚠️ Analysis Notes</h4>
-              <ul className="warning-list">
-                {analysis.warnings.map((w, i) => <li key={i}>{w}</li>)}
-              </ul>
+            <div className="callout-card callout-alert" role="alert">
+              <div className="callout-icon">⚠️</div>
+              <div className="callout-content">
+                <h4>Analysis Notes</h4>
+                <ul className="callout-list">
+                  {analysis.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                </ul>
+              </div>
             </div>
           )}
 
-          {/* Score Breakdown */}
+          {/* Score Breakdown (Stage 3 colors) */}
           <div className="section-header">
             <span className="section-label">QUALITY ANALYSIS</span>
             <h3>Score Breakdown</h3>
@@ -238,7 +373,7 @@ function AnalyzePage() {
             ))}
           </div>
 
-          {/* Recommendations */}
+          {/* Recommendations (Stage 4 accordions) */}
           {recommendations.length > 0 && (
             <>
               <div className="section-header">
@@ -262,24 +397,7 @@ function AnalyzePage() {
 
               <div className="recommendation-list">
                 {filteredRecommendations.map((rec, index) => (
-                  <article className="recommendation-card" key={index}>
-                    <div className="recommendation-meta">
-                      <span className={`priority-badge priority-${String(rec.priority).toLowerCase()}`}>
-                        {formatLabel(rec.priority)}
-                      </span>
-                      <span className="category-badge">{formatLabel(rec.category)}</span>
-                    </div>
-                    <h4>{rec.title}</h4>
-                    <p>{rec.description}</p>
-                    {Array.isArray(rec.affectedItems) && rec.affectedItems.length > 0 && (
-                      <div className="affected-items">
-                        <span>Affected Items</span>
-                        <ul>
-                          {rec.affectedItems.map((item, i) => <li key={i}>{String(item)}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                  </article>
+                  <RecommendationAccordion key={index} rec={rec} formatLabel={formatLabel} />
                 ))}
               </div>
             </>
@@ -317,14 +435,15 @@ function ScoreCard({ label, result, formatLabel }) {
   const safeScore = isMissing ? 0 : Number(score);
   const confidence = result?.confidence;
   const status = result?.status || "UNKNOWN";
+  const scoreColorClass = getScoreColorClass(score);
 
   return (
-    <div className="score-breakdown-card">
+    <div className={`score-breakdown-card ${scoreColorClass}`}>
       <div className="score-card-header">
         <span>{label}</span>
         {typeof confidence === "number" && confidence < 0.3 ? (
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "0.75em", color: "#d97706", backgroundColor: "#fef3c7", padding: "2px 6px", borderRadius: "4px", fontWeight: "bold" }}>Limited Data</span>
+                <span className="limited-data-badge">Limited Data</span>
                 <strong style={{ opacity: 0.5, fontWeight: "normal" }}>{isMissing ? "N/A" : `${safeScore}/100`}</strong>
             </div>
         ) : (
@@ -340,7 +459,7 @@ function ScoreCard({ label, result, formatLabel }) {
         </span>
       </div>
       {result?.confidenceReason && (
-        <div style={{ fontSize: "0.8rem", color: "#6b7280", marginTop: "4px", marginBottom: "8px", fontStyle: "italic" }}>
+        <div className="confidence-reason">
            {result.confidenceReason}
         </div>
       )}
@@ -348,6 +467,47 @@ function ScoreCard({ label, result, formatLabel }) {
         <div className="score-fill" style={{ width: `${Math.min(safeScore, 100)}%` }} />
       </div>
     </div>
+  );
+}
+
+function RecommendationAccordion({ rec, formatLabel }) {
+  // HIGH and CRITICAL start expanded, others start collapsed
+  const isHighPriority = rec.priority === 'HIGH' || rec.priority === 'CRITICAL';
+  const [expanded, setExpanded] = useState(isHighPriority);
+
+  return (
+    <article className={`recommendation-card priority-${String(rec.priority).toLowerCase()} ${expanded ? 'expanded' : ''}`}>
+      <button type="button" className="recommendation-header" onClick={() => setExpanded(!expanded)}>
+        <div className="recommendation-meta-wrapper">
+          <div className="recommendation-meta">
+            <span className={`priority-badge priority-${String(rec.priority).toLowerCase()}`}>
+              {formatLabel(rec.priority)}
+            </span>
+            <span className="category-badge">{formatLabel(rec.category)}</span>
+          </div>
+          <h4 className="recommendation-title">{rec.title}</h4>
+        </div>
+        <div className="recommendation-toggle">
+           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`chevron-icon ${expanded ? 'expanded' : ''}`}>
+             <polyline points="6 9 12 15 18 9"/>
+           </svg>
+        </div>
+      </button>
+      
+      {expanded && (
+        <div className="recommendation-body">
+          <p>{rec.description}</p>
+          {Array.isArray(rec.affectedItems) && rec.affectedItems.length > 0 && (
+            <div className="affected-items">
+              <span>Affected Items</span>
+              <ul>
+                {rec.affectedItems.map((item, i) => <li key={i}>{String(item)}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
   );
 }
 
