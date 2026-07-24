@@ -61,7 +61,7 @@
   --text-2xl:   1.5rem;     /* 24px */
   --text-3xl:   1.875rem;   /* 30px */
   --text-4xl:   2.25rem;    /* 36px */
-  --text-hero:  clamp(2.75rem, 5vw, 4.25rem);
+  --text-hero:  clamp(2rem, 5vw, 3.5rem);
 
   /* ── Font weights ── */
   --weight-normal:    400;

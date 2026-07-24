@@ -86,7 +86,7 @@
 
 /* ── HERO ──────────────────────────────────────────────────── */
 .hero {
-  max-width: 720px;
+  max-width: 900px;
   margin: 0 auto var(--sp-12);
   text-align: center;
 }

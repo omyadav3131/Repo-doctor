@@ -476,7 +476,7 @@ function RecommendationAccordion({ rec, formatLabel }) {
   const [expanded, setExpanded] = useState(isHighPriority);
 
   return (
-    <article className={`recommendation-card priority-${String(rec.priority).toLowerCase()} ${expanded ? 'expanded' : ''}`}>
+    <article className={`recommendation-card ${expanded ? 'expanded' : ''}`}>
       <button type="button" className="recommendation-header" onClick={() => setExpanded(!expanded)}>
         <div className="recommendation-meta-wrapper">
           <div className="recommendation-meta">
