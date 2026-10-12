@@ -1207,13 +1207,18 @@
 .search-icon {
   position: absolute;
   left: var(--sp-3);
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--text-muted);
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .search-box input {
   width: 320px;
-  padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-9);
+  padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-10);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-input);
