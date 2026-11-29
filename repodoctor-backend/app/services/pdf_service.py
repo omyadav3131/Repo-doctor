@@ -7,6 +7,7 @@ import io
 import logging
 from datetime import datetime
 from typing import Any, Dict, Optional
+from xml.sax.saxutils import escape as xml_escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -65,25 +66,37 @@ def generate_pdf(snapshot: Dict[str, Any], record: Any) -> bytes:
     recommendations = snapshot.get("recommendations", [])
 
     # ── Header ──────────────────────────────────────────────
-    story.append(_h1(f"🩺 RepoDoctor Analysis Report", styles))
+    repo_owner = repo.get("owner") or getattr(record, "owner", "") or ""
+    repo_name = (
+        repo.get("repository")
+        or repo.get("repository_name")
+        or getattr(record, "repository_name", "")
+        or ""
+    )
+    story.append(_h1("RepoDoctor Analysis Report", styles))
     story.append(Spacer(1, 0.3*cm))
     story.append(_para(
-        f"<b>{repo.get('owner', '')}/{repo.get('repository_name', '')}</b> — "
+        f"<b>{xml_escape(str(repo_owner))}/{xml_escape(str(repo_name))}</b> — "
         f"Generated {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}",
         styles, size=10, color=GRAY
     ))
     story.append(HRFlowable(width="100%", thickness=2, color=ACCENT, spaceAfter=12))
 
     # ── Overall Score ────────────────────────────────────────
-    score = overall.get("score", 0)
-    grade = overall.get("grade", "F")
-    health = overall.get("health", "UNKNOWN")
+    score = overall.get("score", getattr(record, "overall_score", 0) or 0)
+    grade = overall.get("grade", getattr(record, "grade", "F") or "F")
+    health = (
+        overall.get("repositoryHealth")
+        or overall.get("health")
+        or getattr(record, "repository_health", "UNKNOWN")
+        or "UNKNOWN"
+    )
     grade_color = GRADE_COLORS.get(grade, DARK_TEXT)
 
     overall_table = Table(
         [[
-            Paragraph(f'<font color="#{_hex(grade_color)}"><b>{grade}</b></font>', _bold_style(56, TA_CENTER)),
-            Paragraph(f'<b>{score}/100</b><br/><font size="11">{health}</font>', _bold_style(28, TA_CENTER)),
+            Paragraph(f'<font color="#{_hex(grade_color)}"><b>{xml_escape(str(grade))}</b></font>', _bold_style(56, TA_CENTER)),
+            Paragraph(f'<b>{score}/100</b><br/><font size="11">{xml_escape(str(health))}</font>', _bold_style(28, TA_CENTER)),
         ]],
         colWidths=[4*cm, 12*cm]
     )
@@ -105,14 +118,14 @@ def generate_pdf(snapshot: Dict[str, Any], record: Any) -> bytes:
     story.append(_h2("Repository Information", styles))
     info_data = [
         ["Field", "Value"],
-        ["URL", repo.get("repository_url", "")],
-        ["Language", repo.get("language") or "N/A"],
-        ["License", repo.get("license") or "None"],
-        ["Stars", str(repo.get("stars") or 0)],
-        ["Forks", str(repo.get("forks") or 0)],
-        ["Open Issues", str(repo.get("open_issues") or 0)],
-        ["Default Branch", repo.get("default_branch", "main")],
-        ["Last Updated", repo.get("updated_at", "Unknown")],
+        ["URL", str(repo.get("repositoryUrl") or repo.get("repository_url") or getattr(record, "repository_url", "") or "")],
+        ["Language", str(repo.get("language") or "N/A")],
+        ["License", str(repo.get("license") or "None")],
+        ["Stars", str(repo.get("stars") if repo.get("stars") is not None else 0)],
+        ["Forks", str(repo.get("forks") if repo.get("forks") is not None else 0)],
+        ["Open Issues", str(repo.get("openIssues") if repo.get("openIssues") is not None else (repo.get("open_issues") or 0))],
+        ["Default Branch", str(repo.get("defaultBranch") or repo.get("default_branch") or "main")],
+        ["Last Updated", str(repo.get("lastUpdated") or repo.get("updated_at") or "Unknown")],
         ["Archived", "Yes" if repo.get("archived") else "No"],
     ]
     story.append(_make_table(info_data))
@@ -121,22 +134,26 @@ def generate_pdf(snapshot: Dict[str, Any], record: Any) -> bytes:
     # ── Dimension Scores ────────────────────────────────────
     story.append(_h2("Dimension Score Breakdown", styles))
     dim_keys = [
-        ("hygiene", "Hygiene"),
-        ("readme", "README"),
-        ("structure", "Project Structure"),
-        ("commit_quality", "Commit Quality"),
-        ("documentation", "Documentation"),
-        ("code_quality", "Code Quality"),
+        (("hygiene",), "Hygiene"),
+        (("readme",), "README"),
+        (("structure",), "Project Structure"),
+        (("commitQuality", "commit_quality"), "Commit Quality"),
+        (("documentation",), "Documentation"),
+        (("codeQuality", "code_quality"), "Code Quality"),
     ]
     dim_data = [["Dimension", "Score", "Weight", "Status"]]
-    for key, label in dim_keys:
-        dim = snapshot.get(key, {})
+    for keys, label in dim_keys:
+        dim = None
+        for k in keys:
+            if snapshot.get(k):
+                dim = snapshot.get(k)
+                break
         if dim:
             dim_data.append([
                 label,
                 str(dim.get("score", "N/A")),
                 f"{round((dim.get('weight') or 0) * 100, 1)}%",
-                dim.get("status", "UNKNOWN"),
+                str(dim.get("status", "UNKNOWN")),
             ])
     story.append(_make_table(dim_data, header_color=ACCENT))
     story.append(Spacer(1, 0.5*cm))
@@ -145,15 +162,17 @@ def generate_pdf(snapshot: Dict[str, Any], record: Any) -> bytes:
     if recommendations:
         story.append(_h2("Actionable Recommendations", styles))
         for i, rec in enumerate(recommendations[:10], 1):
-            priority = rec.get("priority", "LOW")
+            priority = str(rec.get("priority", "LOW"))
             p_color = PRIORITY_COLORS.get(priority, GRAY)
+            title = xml_escape(str(rec.get("title", "")))
+            desc = xml_escape(str(rec.get("description", "")))
             story.append(KeepTogether([
                 _para(
-                    f'<font color="#{_hex(p_color)}"><b>[{priority}]</b></font> '
-                    f'<b>{i}. {rec.get("title", "")}</b>',
+                    f'<font color="#{_hex(p_color)}"><b>[{xml_escape(priority)}]</b></font> '
+                    f'<b>{i}. {title}</b>',
                     styles, size=11
                 ),
-                _para(rec.get("description", ""), styles, size=10, color=DARK_TEXT),
+                _para(desc, styles, size=10, color=DARK_TEXT),
                 Spacer(1, 0.2*cm),
             ]))
 

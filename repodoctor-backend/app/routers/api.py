@@ -85,34 +85,45 @@ def get_dashboard_stats():
 @router.get("/analyses")
 def get_history(page: int = 0, size: int = 20):
     """Get paginated analysis history — replaces Java AnalysisController."""
-    records = get_all_analyses(page=page, size=size)
-    results = []
-    for r in records:
-        try:
-            snapshot = json.loads(r.analysis_snapshot) if r.analysis_snapshot else {}
-        except Exception:
+    try:
+        records = get_all_analyses(page=page, size=size)
+        results = []
+        for r in records:
             snapshot = {}
-        results.append({
-            "id": r.id,
-            "repositoryUrl": r.repository_url,
-            "owner": r.owner,
-            "repositoryName": r.repository_name,
-            "analysisDate": r.analysis_date.isoformat() if r.analysis_date else None,
-            "status": r.status,
-            "overallScore": r.overall_score,
-            "grade": r.grade,
-            "repositoryHealth": r.repository_health,
-            "hygieneScore": r.hygiene_score,
-            "readmeScore": r.readme_score,
-            "structureScore": r.structure_score,
-            "commitQualityScore": r.commit_quality_score,
-            "documentationScore": r.documentation_score,
-            "codeQualityScore": r.code_quality_score,
-            "overallConfidence": r.overall_confidence,
-            "recommendationCount": r.recommendation_count,
-            "snapshot": snapshot,
-        })
-    return results
+            if isinstance(r.analysis_snapshot, dict):
+                snapshot = r.analysis_snapshot
+            elif isinstance(r.analysis_snapshot, str) and r.analysis_snapshot.strip():
+                try:
+                    snapshot = json.loads(r.analysis_snapshot)
+                except Exception:
+                    snapshot = {}
+            results.append({
+                "id": str(r.id) if r.id is not None else "",
+                "repositoryUrl": r.repository_url,
+                "owner": r.owner,
+                "repositoryName": r.repository_name,
+                "analysisDate": r.analysis_date.isoformat() if hasattr(r.analysis_date, "isoformat") else (str(r.analysis_date) if r.analysis_date else None),
+                "status": r.status,
+                "overallScore": r.overall_score,
+                "grade": r.grade,
+                "repositoryHealth": r.repository_health,
+                "hygieneScore": r.hygiene_score,
+                "readmeScore": r.readme_score,
+                "structureScore": r.structure_score,
+                "commitQualityScore": r.commit_quality_score,
+                "documentationScore": r.documentation_score,
+                "codeQualityScore": r.code_quality_score,
+                "overallConfidence": r.overall_confidence,
+                "recommendationCount": r.recommendation_count,
+                "snapshot": snapshot,
+            })
+        return results
+    except Exception as e:
+        logger.error("Failed to fetch analysis history: %s", str(e), exc_info=True)
+        return JSONResponse(
+            status_code=500,
+            content={"errorCode": "HISTORY_FETCH_FAILED", "message": f"Failed to load history: {str(e)}"}
+        )
 
 
 @router.get("/analyses/{analysis_id}")
@@ -154,7 +165,12 @@ def download_pdf(owner: str, repo: str):
     if not record:
         raise HTTPException(status_code=404, detail="Analysis not found")
     try:
-        snapshot = json.loads(record.analysis_snapshot)
+        if isinstance(record.analysis_snapshot, dict):
+            snapshot = record.analysis_snapshot
+        elif isinstance(record.analysis_snapshot, str) and record.analysis_snapshot.strip():
+            snapshot = json.loads(record.analysis_snapshot)
+        else:
+            snapshot = {}
         pdf_bytes = generate_pdf(snapshot, record)
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
@@ -164,5 +180,8 @@ def download_pdf(owner: str, repo: str):
             }
         )
     except Exception as e:
-        logger.error("PDF generation failed: %s", str(e))
-        raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
+        logger.error("Failed to generate PDF for %s/%s: %s", owner, repo, str(e), exc_info=True)
+        return JSONResponse(
+            status_code=500,
+            content={"errorCode": "PDF_GENERATION_FAILED", "message": f"Failed to generate PDF: {str(e)}"}
+        )
