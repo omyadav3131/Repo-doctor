@@ -1,6 +1,6 @@
 from enum import Enum
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, AliasChoices
 from datetime import datetime
 
 
@@ -13,7 +13,7 @@ class AnalysisStatus(str, Enum):
     NOT_ANALYZABLE = "NOT_ANALYZABLE"
     FETCH_FAILED = "FETCH_FAILED"
     UNSUPPORTED = "UNSUPPORTED"
-    RATE_LIMITED = "RATE_LIMITED"
+    RATE_LIMITED = "RATE_LIMITED"   
 
 
 # ──────────────────────────────────────────────
@@ -118,7 +118,9 @@ class OverallResult(BaseModel):
 # Request / Response
 # ──────────────────────────────────────────────
 class AnalyzeRequest(BaseModel):
-    repository_url: str
+    repository_url: str = Field(
+        validation_alias=AliasChoices("repository_url", "repositoryUrl")
+    )
 
 
 class AnalysisResponse(BaseModel):
