@@ -66,7 +66,10 @@ def get_job_status(job_id: str):
 
     status = job["status"]
     if status == "COMPLETED":
-        return job["result"]
+        result = job["result"]
+        if hasattr(result, "model_dump"):
+            return result.model_dump(by_alias=True, mode="json")
+        return result
     if status.startswith("FAILED:"):
         message = status.replace("FAILED:", "", 1).strip()
         return JSONResponse(status_code=500, content={"jobId": job_id, "status": status, "message": message})

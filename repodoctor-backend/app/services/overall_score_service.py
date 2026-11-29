@@ -77,6 +77,7 @@ def calculate_overall_score(
         return OverallResult(
             status=AnalysisStatus.NOT_ANALYZABLE,
             score=0,
+            base_score=0,
             confidence=0.0,
             grade="F",
             health="CRITICAL",
@@ -89,6 +90,7 @@ def calculate_overall_score(
             unknown_metrics=unknown,
             is_partial=True,
             repository_type=repository_type,
+            adjustments={},
             weighted_dimensions={},
         )
 
@@ -122,9 +124,16 @@ def calculate_overall_score(
     grade = _calculate_grade(final_score)
     final_status = AnalysisStatus.SUCCESS if not excluded else AnalysisStatus.PARTIAL
 
+    adjustments: Dict[str, str] = {}
+    if excluded:
+        adjustments["Weight Redistribution"] = (
+            f"Excluded {', '.join(excluded)}; weights redistributed across {valid_count} active dimensions."
+        )
+
     return OverallResult(
         status=final_status,
         score=final_score,
+        base_score=final_score,
         confidence=round(overall_confidence, 2),
         grade=grade,
         health=health,
@@ -137,6 +146,7 @@ def calculate_overall_score(
         unknown_metrics=unknown,
         is_partial=final_status == AnalysisStatus.PARTIAL,
         repository_type=repository_type,
+        adjustments=adjustments,
         weighted_dimensions=weighted_dims,
     )
 

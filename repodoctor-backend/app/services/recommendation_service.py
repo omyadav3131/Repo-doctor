@@ -158,11 +158,12 @@ def generate_recommendations(
 
     # ── DOCUMENTATION ─────────────────────────────────────
     if repository_type not in ("EMPTY", "README_ONLY") and documentation and documentation.details:
-        if documentation.details.get("needsDocumentationImprovement"):
+        if documentation.details.get("needsDocumentationImprovement") and (documentation.score is None or documentation.score < 90):
             undoc = _str_list(documentation.details, "largeUndocumentedFiles")
             coverage = _float_val(documentation.details, "documentationCoverage")
+            doc_score = documentation.score if documentation.score is not None else 0
             recs.append(Recommendation(
-                priority="HIGH" if coverage < 10.0 else "MEDIUM",
+                priority="HIGH" if (coverage < 10.0 and doc_score < 70) else "MEDIUM",
                 category="DOCUMENTATION",
                 title="Improve source code documentation",
                 description="Add meaningful docstrings or documentation comments to important classes and functions.",

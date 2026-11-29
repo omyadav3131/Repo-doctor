@@ -85,45 +85,68 @@ def analyze_documentation(
 
     if files_analyzed > 0:
         ratio = files_with_comments / files_analyzed
-        if ratio >= 0.10:
+        if ratio >= 0.70:
             score_presence += 15
-            evidence.append("Source code contains healthy inline comments or docstrings.")
-            reasons.append("✔ Source code contains reasonable inline comments")
-        elif ratio > 0:
+            evidence.append("Most source files contain inline comments or docstrings.")
+            reasons.append("✔ Strong inline comment/docstring presence across files")
+        elif ratio >= 0.40:
             score_presence += 10
-            reasons.append("ℹ Sparse inline comments, but some are present")
+            evidence.append("Source code contains reasonable inline comments or docstrings.")
+            reasons.append("✔ Source code contains reasonable inline comments")
+        elif ratio >= 0.15:
+            score_presence += 6
+            reasons.append("ℹ Moderate inline comment presence; more files could be documented")
+        elif ratio > 0:
+            score_presence += 3
+            reasons.append("ℹ Sparse inline comments across source files")
         else:
-            score_presence += 5
-            reasons.append("ℹ No inline comments detected, assuming self-documenting code")
+            reasons.append("✘ No inline comments or docstrings detected in source files")
+
+        doc_coverage_pct = (
+            (total_doc_lines / (total_doc_lines + total_code_lines)) * 100.0
+            if total_code_lines > 0 else (100.0 if total_doc_lines > 0 else 0.0)
+        )
 
         if is_notebook:
-            if total_doc_lines > 0:
-                score_completeness += 20
-            if total_doc_lines >= total_code_lines * 0.2:
-                score_completeness += 20
+            if doc_coverage_pct >= 20.0:
+                score_completeness += 40
                 evidence.append("Healthy ratio of Markdown to Code cells in Notebook.")
                 reasons.append("✔ Healthy ratio of Markdown to Code cells")
+            elif doc_coverage_pct >= 10.0:
+                score_completeness += 30
+            elif doc_coverage_pct >= 5.0:
+                score_completeness += 20
+            elif total_doc_lines > 0:
+                score_completeness += 10
         else:
-            if total_doc_lines > 0:
-                score_completeness += 20
-            if total_doc_lines >= total_code_lines * 0.05:
-                score_completeness += 20
+            if doc_coverage_pct >= 15.0:
+                score_completeness += 40
                 evidence.append("Healthy ratio of comments/docstrings to source lines.")
                 reasons.append("✔ Good ratio of comments/docstrings to source lines")
-            elif total_code_lines > 1000:
-                reasons.append("ℹ Lower ratio of comments to source code, could be improved")
+            elif doc_coverage_pct >= 10.0:
+                score_completeness += 30
+                reasons.append("ℹ Moderate comment-to-code ratio (10-15%)")
+            elif doc_coverage_pct >= 5.0:
+                score_completeness += 20
+                reasons.append("ℹ Low comment-to-code ratio (5-10%)")
+            elif total_doc_lines > 0:
+                score_completeness += 10
+                reasons.append("✘ Very low comment-to-code ratio (<5%)")
 
         if total_doc_lines > 30:
             score_quality += 15
-        else:
+        elif total_doc_lines > 0:
             score_quality += 5
 
         if len(docs_files) > 1:
             score_quality += 15
             evidence.append("External documentation files detected.")
             reasons.append("✔ External documentation files detected")
-        else:
+        elif len(docs_files) == 1:
             score_quality += 10
+
+        if large_undocumented:
+            score_quality = max(0, score_quality - min(15, len(large_undocumented) * 5))
 
     elif repository_type == "DOCUMENTATION_REPOSITORY":
         if len(docs_files) > 2:

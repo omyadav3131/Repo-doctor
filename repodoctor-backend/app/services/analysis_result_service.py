@@ -24,12 +24,12 @@ def save_analysis(response: AnalysisResponse, repository_url: str) -> AnalysisRe
             overall_score=response.overall.score if response.overall else None,
             grade=response.overall.grade if response.overall else None,
             repository_health=response.overall.health if response.overall else None,
-            hygiene_score=response.dimensions.hygiene.score if response.dimensions and response.dimensions.hygiene else None,
-            readme_score=response.dimensions.readme.score if response.dimensions and response.dimensions.readme else None,
-            structure_score=response.dimensions.structure.score if response.dimensions and response.dimensions.structure else None,
-            commit_quality_score=response.dimensions.commit_quality.score if response.dimensions and response.dimensions.commit_quality else None,
-            documentation_score=response.dimensions.documentation.score if response.dimensions and response.dimensions.documentation else None,
-            code_quality_score=response.dimensions.code_quality.score if response.dimensions and response.dimensions.code_quality else None,
+            hygiene_score=response.hygiene.score if response.hygiene else None,
+            readme_score=response.readme.score if response.readme else None,
+            structure_score=response.structure.score if response.structure else None,
+            commit_quality_score=response.commit_quality.score if response.commit_quality else None,
+            documentation_score=response.documentation.score if response.documentation else None,
+            code_quality_score=response.code_quality.score if response.code_quality else None,
             overall_confidence=response.overall.confidence if response.overall else None,
             recommendation_count=len(response.recommendations) if response.recommendations else 0,
             analysis_snapshot=response.model_dump_json(by_alias=True),
@@ -96,7 +96,9 @@ def get_dashboard_statistics():
     try:
         total = db.query(func.count(AnalysisResultModel.id)).scalar()
         avg_score = db.query(func.avg(AnalysisResultModel.overall_score)).scalar() or 0.0
-        excellent = db.query(func.count(AnalysisResultModel.id)).filter(AnalysisResultModel.grade == 'A').scalar()
+        excellent = db.query(func.count(AnalysisResultModel.id)).filter(
+            AnalysisResultModel.grade.in_(["A+", "A"])
+        ).scalar()
         needs_work = db.query(func.count(AnalysisResultModel.id)).filter(AnalysisResultModel.grade.in_(['C', 'D', 'F'])).scalar()
         
         return {
