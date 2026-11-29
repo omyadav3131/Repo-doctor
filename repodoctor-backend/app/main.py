@@ -50,6 +50,7 @@ app.add_middleware(
         "http://localhost:3000",
         "http://localhost:8080",
         "https://repodoctor.vercel.app",
+        "https://repo-doctor-tau.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],

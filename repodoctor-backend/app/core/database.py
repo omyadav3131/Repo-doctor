@@ -9,12 +9,18 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-# Ensure data directory exists for SQLite
-os.makedirs("data", exist_ok=True)
+database_url = settings.database_url
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+is_sqlite = database_url.startswith("sqlite")
+if is_sqlite:
+    os.makedirs("data", exist_ok=True)
 
 engine = create_engine(
-    settings.database_url,
-    connect_args={"check_same_thread": False}  # SQLite specific
+    database_url,
+    connect_args={"check_same_thread": False} if is_sqlite else {},
+    pool_pre_ping=not is_sqlite,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
