@@ -7,7 +7,7 @@ import json
 import logging
 from typing import Any, Dict, List
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 import io
 
 from app.models.schemas import AnalysisResponse, AnalyzeRequest
@@ -45,6 +45,7 @@ def analyze_repository(request: AnalyzeRequest, background_tasks: BackgroundTask
             result = perform_analysis(request.repository_url)
             _jobs[job_id] = {"status": "COMPLETED", "result": result}
         except GitHubApiException as e:
+            logger.error("Job %s GitHub error (%s): %s", job_id, e.status_code, e.message)
             _jobs[job_id] = {"status": f"FAILED:{e.message}", "result": None}
         except ValueError as e:
             _jobs[job_id] = {"status": f"FAILED:{str(e)}", "result": None}
@@ -67,7 +68,8 @@ def get_job_status(job_id: str):
     if status == "COMPLETED":
         return job["result"]
     if status.startswith("FAILED:"):
-        raise HTTPException(status_code=500, detail={"jobId": job_id, "status": status})
+        message = status.replace("FAILED:", "", 1).strip()
+        return JSONResponse(status_code=500, content={"jobId": job_id, "status": status, "message": message})
     return {"jobId": job_id, "status": status}
 
 

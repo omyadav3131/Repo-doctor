@@ -83,7 +83,8 @@ def _handle_error(response: httpx.Response) -> None:
 @retry(
     retry=retry_if_exception_type(GitHubApiException),
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=2, min=2, max=16)
+    wait=wait_exponential(multiplier=2, min=2, max=16),
+    reraise=True,
 )
 def get_repository(owner: str, repository: str) -> Dict[str, Any]:
     """Fetch repository metadata. Cached for 5 minutes."""
@@ -111,7 +112,8 @@ def get_repository(owner: str, repository: str) -> Dict[str, Any]:
 @retry(
     retry=retry_if_exception_type(GitHubApiException),
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=2, min=2, max=16)
+    wait=wait_exponential(multiplier=2, min=2, max=16),
+    reraise=True,
 )
 def get_repository_tree(owner: str, repository: str, branch: str) -> Dict[str, Any]:
     """Fetch the recursive file tree. Cached for 5 minutes."""
@@ -142,7 +144,8 @@ def get_repository_tree(owner: str, repository: str, branch: str) -> Dict[str, A
 @retry(
     retry=retry_if_exception_type(GitHubApiException),
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=2, min=2, max=16)
+    wait=wait_exponential(multiplier=2, min=2, max=16),
+    reraise=True,
 )
 def get_readme(owner: str, repository: str) -> Optional[Dict[str, Any]]:
     """Fetch README data. Returns None if no README exists."""
@@ -171,7 +174,8 @@ def get_readme(owner: str, repository: str) -> Optional[Dict[str, Any]]:
 @retry(
     retry=retry_if_exception_type(GitHubApiException),
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=2, min=2, max=16)
+    wait=wait_exponential(multiplier=2, min=2, max=16),
+    reraise=True,
 )
 def get_commits(owner: str, repository: str) -> List[Dict[str, Any]]:
     """Fetch last 100 commits. Cached for 5 minutes."""
