@@ -1,5 +1,6 @@
 import os
-from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, Text
+import logging
+from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, Text, inspect, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
@@ -34,7 +35,7 @@ class AnalysisResultModel(Base):
     """Maps to analysis_results table — mirrors Java AnalysisResult entity."""
     __tablename__ = "analysis_results"
 
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    id = Column(String, primary_key=True)
     repository_url = Column(String, nullable=False)
     owner = Column(String)
     repository_name = Column(String)
@@ -75,8 +76,49 @@ class AnalysisResultModel(Base):
         }
 
 
+ID_IS_INTEGER = False
+
+
+def _sql_type_for_column(col) -> str:
+    col_type = col.type
+    if isinstance(col_type, Integer):
+        return "INTEGER"
+    if isinstance(col_type, Float):
+        return "REAL" if is_sqlite else "DOUBLE PRECISION"
+    if isinstance(col_type, DateTime):
+        return "TIMESTAMP"
+    if isinstance(col_type, Text):
+        return "TEXT"
+    return "VARCHAR"
+
+
 def create_tables():
+    global ID_IS_INTEGER
     Base.metadata.create_all(bind=engine)
+    try:
+        inspector = inspect(engine)
+        existing_cols = inspector.get_columns("analysis_results")
+        existing_names = {c["name"] for c in existing_cols}
+
+        for c in existing_cols:
+            if c["name"] == "id":
+                type_str = str(c["type"]).upper()
+                ID_IS_INTEGER = any(t in type_str for t in ("INT", "SERIAL"))
+                break
+
+        missing = [
+            col for col in AnalysisResultModel.__table__.columns
+            if col.name not in existing_names
+        ]
+        if missing:
+            with engine.begin() as conn:
+                for col in missing:
+                    sql_type = _sql_type_for_column(col)
+                    conn.execute(
+                        text(f'ALTER TABLE analysis_results ADD COLUMN "{col.name}" {sql_type}')
+                    )
+    except Exception as e:
+        logging.getLogger(__name__).warning("Schema sync check failed: %s", str(e))
 
 
 # Auto-create tables on import

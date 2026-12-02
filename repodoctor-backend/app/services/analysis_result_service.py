@@ -5,7 +5,9 @@ Persists analysis results to SQLite via SQLAlchemy.
 
 import json
 import logging
+import uuid
 from datetime import datetime
+from app.core import database as db_module
 from app.core.database import AnalysisResultModel, SessionLocal
 from app.models.schemas import AnalysisResponse
 
@@ -15,7 +17,7 @@ logger = logging.getLogger(__name__)
 def save_analysis(response: AnalysisResponse, repository_url: str) -> AnalysisResultModel:
     db = SessionLocal()
     try:
-        record = AnalysisResultModel(
+        record_kwargs = dict(
             repository_url=repository_url,
             owner=response.repository.owner,
             repository_name=response.repository.repository_name,
@@ -34,6 +36,9 @@ def save_analysis(response: AnalysisResponse, repository_url: str) -> AnalysisRe
             recommendation_count=len(response.recommendations) if response.recommendations else 0,
             analysis_snapshot=response.model_dump_json(by_alias=True),
         )
+        if not db_module.ID_IS_INTEGER:
+            record_kwargs["id"] = str(uuid.uuid4())
+        record = AnalysisResultModel(**record_kwargs)
         db.add(record)
         db.commit()
         db.refresh(record)

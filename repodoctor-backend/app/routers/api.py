@@ -161,10 +161,10 @@ def download_pdf(owner: str, repo: str):
     """Generate and download a PDF report for a specific repository (Frontend expects this route format)."""
     from app.services.pdf_service import generate_pdf
     from app.services.analysis_result_service import get_analysis_by_repo_name
-    record = get_analysis_by_repo_name(owner, repo)
-    if not record:
-        raise HTTPException(status_code=404, detail="Analysis not found")
     try:
+        record = get_analysis_by_repo_name(owner, repo)
+        if not record:
+            raise HTTPException(status_code=404, detail="Analysis not found")
         if isinstance(record.analysis_snapshot, dict):
             snapshot = record.analysis_snapshot
         elif isinstance(record.analysis_snapshot, str) and record.analysis_snapshot.strip():
