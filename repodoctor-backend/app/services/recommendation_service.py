@@ -122,7 +122,7 @@ def generate_recommendations(
             ))
 
     # ── COMMIT QUALITY ────────────────────────────────────
-    if commit_quality and commit_quality.details:
+    if commit_quality and commit_quality.details and (commit_quality.score is None or commit_quality.score < 100):
         generic_count = _int_val(commit_quality.details, "genericCommitCount")
         if generic_count > 0:
             generic_msgs = _str_list(commit_quality.details, "genericCommitMessages")
@@ -157,7 +157,9 @@ def generate_recommendations(
             ))
 
     # ── DOCUMENTATION ─────────────────────────────────────
-    if repository_type not in ("EMPTY", "README_ONLY") and documentation and documentation.details:
+    if (repository_type not in ("EMPTY", "README_ONLY")
+            and documentation and documentation.details
+            and (documentation.score is None or documentation.score < 100)):
         if documentation.details.get("needsDocumentationImprovement") and (documentation.score is None or documentation.score < 90):
             undoc = _str_list(documentation.details, "largeUndocumentedFiles")
             coverage = _float_val(documentation.details, "documentationCoverage")

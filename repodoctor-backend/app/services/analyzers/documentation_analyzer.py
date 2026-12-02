@@ -138,12 +138,15 @@ def analyze_documentation(
         elif total_doc_lines > 0:
             score_quality += 5
 
-        if len(docs_files) > 1:
+        non_readme_docs = [f for f in docs_files if not f.lower().endswith("readme.md")]
+        if any("/docs/" in f.lower() for f in docs_files) or len(non_readme_docs) >= 2:
             score_quality += 15
             evidence.append("External documentation files detected.")
             reasons.append("✔ External documentation files detected")
-        elif len(docs_files) == 1:
+        elif len(non_readme_docs) == 1:
             score_quality += 10
+        elif len(docs_files) >= 1:
+            score_quality += 5
 
         if large_undocumented:
             score_quality = max(0, score_quality - min(15, len(large_undocumented) * 5))

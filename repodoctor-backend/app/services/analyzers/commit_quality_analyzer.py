@@ -226,9 +226,15 @@ def _calculate_score(total, good, weak, generic, merge, conventional, repeated) 
     if conventional_ratio >= 0.2:
         score += 5
 
-    repeat_ratio = repeated / quality_relevant
-    if repeat_ratio > 0.3:
-        score -= min(repeated * 2, 15)
+    # Penalize generic and repeated commit messages directly
+    if generic > 0:
+        score -= min(20, generic * 3)
+    if repeated > 0:
+        score -= min(15, repeated * 2)
+
+    # A repo with generic or repeated commits cannot earn a perfect 100
+    if generic > 0 or repeated > 0:
+        score = min(score, 94)
 
     return max(0, min(score, 100))
 

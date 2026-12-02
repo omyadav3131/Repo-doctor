@@ -106,42 +106,41 @@ def analyze_hygiene(repository_tree: Dict[str, Any], repository_type: str) -> Di
     else:
         reasons.append(f"✘ Dirty/generated files committed ({len(explicit_dirty_files)})")
 
-    # Context-aware scoring
+    # Context-aware scoring (no free points for missing best-practice files)
     if is_personal:
-        score_completeness += 20
-        score_quality += 20
-        evidence.append("Portfolio/Personal repo logic applied. Advanced OSS hygiene not required.")
+        score_completeness += 15 if has_actions else 5
+        score_quality += 15 if not has_dirty_files else 0
+        evidence.append("Portfolio/Personal repo logic applied.")
         reasons.append("✔ Adjusted expectations for personal/portfolio repo")
     else:
-        is_enterprise = len(tree) > 200 or has_dependabot or has_codeowners or has_security
-
         if has_actions:
-            score_completeness += 10
+            score_completeness += 15
             evidence.append("CI/CD pipeline (e.g. GitHub Actions) detected.")
             reasons.append("✔ CI/CD pipeline detected")
-        elif is_enterprise:
-            reasons.append("✘ No CI/CD pipeline detected in a large codebase")
         else:
-            score_completeness += 10
-            reasons.append("ℹ No CI/CD pipeline, but not strictly required for small repos")
+            reasons.append("✘ No CI/CD pipeline (.github/workflows) detected")
 
-        score_completeness += 5  # security — free points if missing
         if has_security:
+            score_completeness += 10
             evidence.append("Security policy detected.")
             reasons.append("✔ SECURITY.md detected")
+        else:
+            reasons.append("ℹ No SECURITY.md policy found")
 
-        score_completeness += 5  # templates — free points
         if has_templates:
+            score_completeness += 5
             evidence.append("Issue/PR templates detected.")
             reasons.append("✔ Issue/PR templates detected")
 
-        score_quality += 10  # dependabot — free points
         if has_dependabot:
+            score_quality += 10
             evidence.append("Dependabot / Dependency management detected.")
             reasons.append("✔ Dependency management (Dependabot) detected")
+        else:
+            reasons.append("ℹ No automated dependency updates (Dependabot) configured")
 
-        score_quality += 10  # codeowners — free points
         if has_codeowners:
+            score_quality += 10
             evidence.append("CODEOWNERS detected.")
             reasons.append("✔ CODEOWNERS detected")
 
