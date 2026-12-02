@@ -167,25 +167,6 @@ function AnalyzePage() {
           </button>
         </div>
 
-        <div className="sample-repos">
-          <span className="sample-label">Try:</span>
-          {[
-            "https://github.com/tiangolo/fastapi",
-            "https://github.com/facebook/react",
-            "https://github.com/omyadav3131/AI-WAF",
-          ].map((sampleUrl) => (
-            <button
-              key={sampleUrl}
-              type="button"
-              className="sample-chip"
-              disabled={loading}
-              onClick={() => setRepositoryUrl(sampleUrl)}
-            >
-              {sampleUrl.replace("https://github.com/", "")}
-            </button>
-          ))}
-        </div>
-
         {error && (
           <div className="error-card" role="alert">
             <div className="error-card-icon">
