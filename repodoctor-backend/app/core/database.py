@@ -77,6 +77,7 @@ class AnalysisResultModel(Base):
 
 
 ID_IS_INTEGER = False
+ID_HAS_DEFAULT = False
 
 
 def _sql_type_for_column(col) -> str:
@@ -93,7 +94,7 @@ def _sql_type_for_column(col) -> str:
 
 
 def create_tables():
-    global ID_IS_INTEGER
+    global ID_IS_INTEGER, ID_HAS_DEFAULT
     Base.metadata.create_all(bind=engine)
     try:
         inspector = inspect(engine)
@@ -104,6 +105,7 @@ def create_tables():
             if c["name"] == "id":
                 type_str = str(c["type"]).upper()
                 ID_IS_INTEGER = any(t in type_str for t in ("INT", "SERIAL"))
+                ID_HAS_DEFAULT = bool(c.get("default"))
                 break
 
         missing = [

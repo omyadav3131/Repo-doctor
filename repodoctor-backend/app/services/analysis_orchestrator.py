@@ -208,8 +208,8 @@ def perform_analysis(repository_url: str) -> AnalysisResponse:
         response.analysis_id = saved.id
         response.analyzed_at = saved.analysis_date
     except Exception as e:
-        logger.error("Failed to save analysis result: %s", str(e))
-        warnings.append(f"Analysis result was not persisted to the database: {str(e)}")
+        logger.error("Failed to save analysis result: %s", str(e), exc_info=True)
+        response.warnings.append(f"Analysis result was not persisted to the database: {str(e)}")
 
     logger.info("[TIMING] Total analysis for %s/%s: %.0f ms",
                 owner, repository, (time.time() - start_time) * 1000)

@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from datetime import datetime
+from sqlalchemy import text
 from app.core import database as db_module
 from app.core.database import AnalysisResultModel, SessionLocal
 from app.models.schemas import AnalysisResponse
@@ -36,7 +37,11 @@ def save_analysis(response: AnalysisResponse, repository_url: str) -> AnalysisRe
             recommendation_count=len(response.recommendations) if response.recommendations else 0,
             analysis_snapshot=response.model_dump_json(by_alias=True),
         )
-        if not db_module.ID_IS_INTEGER:
+        if db_module.ID_IS_INTEGER:
+            if not db_module.ID_HAS_DEFAULT:
+                next_id = db.execute(text("SELECT COALESCE(MAX(id), 0) + 1 FROM analysis_results")).scalar()
+                record_kwargs["id"] = int(next_id or 1)
+        else:
             record_kwargs["id"] = str(uuid.uuid4())
         record = AnalysisResultModel(**record_kwargs)
         db.add(record)
@@ -66,11 +71,20 @@ def get_all_analyses(page: int = 0, size: int = 20):
         db.close()
 
 
+def _coerce_id(analysis_id: str):
+    if db_module.ID_IS_INTEGER:
+        try:
+            return int(analysis_id)
+        except (TypeError, ValueError):
+            return analysis_id
+    return analysis_id
+
+
 def get_analysis_by_id(analysis_id: str):
     db = SessionLocal()
     try:
         return db.query(AnalysisResultModel).filter(
-            AnalysisResultModel.id == analysis_id
+            AnalysisResultModel.id == _coerce_id(analysis_id)
         ).first()
     finally:
         db.close()
@@ -80,7 +94,7 @@ def delete_analysis_by_id(analysis_id: str) -> bool:
     db = SessionLocal()
     try:
         record = db.query(AnalysisResultModel).filter(
-            AnalysisResultModel.id == analysis_id
+            AnalysisResultModel.id == _coerce_id(analysis_id)
         ).first()
         if not record:
             return False
