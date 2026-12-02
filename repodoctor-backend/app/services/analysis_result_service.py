@@ -120,12 +120,23 @@ def get_dashboard_statistics():
         ).scalar()
         needs_work = db.query(func.count(AnalysisResultModel.id)).filter(AnalysisResultModel.grade.in_(['C', 'D', 'F'])).scalar()
         
+        latest = (
+            db.query(AnalysisResultModel)
+            .order_by(AnalysisResultModel.analysis_date.desc())
+            .first()
+        )
+        recent_analysis = (
+            {"owner": latest.owner, "repositoryName": latest.repository_name}
+            if latest else None
+        )
+
         return {
             "totalAnalyses": total,
             "averageScore": round(float(avg_score)),
             "excellentRepos": excellent,
             "needsWorkRepos": needs_work,
-            "recentAnalyses": []
+            "recentAnalysis": recent_analysis,
+            "recentAnalyses": [recent_analysis] if recent_analysis else [],
         }
     finally:
         db.close()

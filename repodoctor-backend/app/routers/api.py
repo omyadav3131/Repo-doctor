@@ -140,10 +140,8 @@ def get_analysis(analysis_id: str):
 
 @router.delete("/analyses/{analysis_id}")
 def delete_analysis(analysis_id: str):
-    """Delete a specific analysis by ID."""
-    deleted = delete_analysis_by_id(analysis_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Analysis not found")
+    """Delete a specific analysis by ID (idempotent to handle double-clicks cleanly)."""
+    delete_analysis_by_id(analysis_id)
     return {"message": "Analysis deleted successfully"}
 
 
