@@ -1,34 +1,34 @@
 /* ============================================================
    DESIGN TOKENS — RepoDoctor
-   Single source of truth for all visual properties.
-   Every component references ONLY these variables.
+   Developer-native slate & emerald diagnostics palette.
    ============================================================ */
 
 :root {
   /* ── Surface colors ── */
-  --bg-root:           #09090b;
-  --bg-surface:        #111113;
-  --bg-elevated:       #18181b;
-  --bg-hover:          #1f1f23;
-  --bg-input:          #0c0c0e;
+  --bg-root:           #090b0f;
+  --bg-surface:        #0f131a;
+  --bg-elevated:       #161b24;
+  --bg-hover:          #1c222d;
+  --bg-input:          #07090d;
 
   /* ── Border colors ── */
-  --border:            rgba(255, 255, 255, 0.07);
-  --border-subtle:     rgba(255, 255, 255, 0.04);
-  --border-focus:      rgba(99, 102, 241, 0.5);
+  --border:            rgba(148, 163, 184, 0.14);
+  --border-subtle:     rgba(148, 163, 184, 0.08);
+  --border-focus:      rgba(16, 185, 129, 0.55);
 
   /* ── Text colors ── */
-  --text-primary:      #fafafa;
-  --text-secondary:    #a1a1aa;
-  --text-muted:        #71717a;
-  --text-faint:        #52525b;
+  --text-primary:      #f1f5f9;
+  --text-secondary:    #cbd5e1;
+  --text-muted:        #94a3b8;
+  --text-faint:        #64748b;
 
-  /* ── Accent — single indigo ── */
-  --accent:            #6366f1;
-  --accent-hover:      #818cf8;
-  --accent-muted:      #a5b4fc;
-  --accent-subtle:     rgba(99, 102, 241, 0.10);
-  --accent-ring:       rgba(99, 102, 241, 0.25);
+  /* ── Accent — crisp diagnostic emerald ── */
+  --accent:            #10b981;
+  --accent-hover:      #34d399;
+  --accent-muted:      #6ee7b7;
+  --accent-ink:        #031a14;
+  --accent-subtle:     rgba(16, 185, 129, 0.11);
+  --accent-ring:       rgba(16, 185, 129, 0.22);
 
   /* ── Semantic ── */
   --success:           #22c55e;
@@ -52,6 +52,7 @@
 
   /* ── Type scale ── */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-xs:    0.75rem;    /* 12px */
   --text-sm:    0.8125rem;  /* 13px */
   --text-base:  0.875rem;   /* 14px */
@@ -61,7 +62,7 @@
   --text-2xl:   1.5rem;     /* 24px */
   --text-3xl:   1.875rem;   /* 30px */
   --text-4xl:   2.25rem;    /* 36px */
-  --text-hero:  clamp(2rem, 5vw, 3.5rem);
+  --text-hero:  clamp(2rem, 4.2vw, 3rem);
 
   /* ── Font weights ── */
   --weight-normal:    400;

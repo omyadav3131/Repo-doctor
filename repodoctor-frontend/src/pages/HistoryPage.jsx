@@ -20,6 +20,7 @@ function HistoryPage() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [expandedId, setExpandedId] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -43,12 +44,16 @@ function HistoryPage() {
   }, [loadData]);
 
   const handleDelete = async (id) => {
+    if (deletingId) return;
+    setDeletingId(id);
     try {
       await deleteAnalysis(id);
       setDeleteConfirm(null);
       loadData();
     } catch (err) {
       setError(getErrorMessage(err));
+    } finally {
+      setDeletingId(null);
     }
   };
 
