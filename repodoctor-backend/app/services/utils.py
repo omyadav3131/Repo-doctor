@@ -100,13 +100,32 @@ def filter_useful_files(repository_tree: Dict[str, Any]) -> List[str]:
 # ──────────────────────────────────────────────
 # Repository Type Detector
 # ──────────────────────────────────────────────
+_ML_MODEL_EXTS = (".pkl", ".joblib", ".h5", ".hdf5", ".pt", ".pth", ".onnx", ".safetensors", ".tflite")
+_ML_TOKENS = {
+    "train", "training", "predict", "prediction", "inference", "dataset", "datasets",
+    "sklearn", "scikit", "pytorch", "tensorflow", "keras", "xgboost", "lightgbm",
+    "yolo", "transformer", "embeddings", "preprocessor", "feature_engineering",
+}
+_WEB_APP_MARKERS = {
+    "manage.py", "wsgi.py", "asgi.py", "routes.py", "views.py", "urls.py",
+    "schemas.py", "forms.py", "controllers", "templates", "static", "migrations",
+}
+
+
 def detect_repository_type(language: Optional[str], files: List[str]) -> str:
-    """Determine repo type — replaces Java RepositoryTypeDetector."""
+    """Determine repo type accurately using path tokens and project manifests."""
     if not files:
         return "EMPTY"
 
-    lower_files = [f.lower() for f in files]
-    file_names = [f.split("/")[-1] for f in lower_files]
+    lower_files = [f.lower().replace("\\", "/") for f in files]
+    file_names = {f.split("/")[-1] for f in lower_files}
+    path_tokens = set()
+    for f in lower_files:
+        for seg in f.split("/"):
+            base = seg.rsplit(".", 1)[0] if "." in seg else seg
+            for tok in re.split(r"[-_.\s]+", base):
+                if tok:
+                    path_tokens.add(tok)
 
     # README-only
     if len(files) <= 3 and all("readme" in f or "license" in f for f in lower_files):
@@ -118,45 +137,62 @@ def detect_repository_type(language: Optional[str], files: List[str]) -> str:
     has_js = any(f.endswith(".js") or f.endswith(".jsx") for f in lower_files)
     has_ts = any(f.endswith(".ts") or f.endswith(".tsx") for f in lower_files)
     has_go = any(f.endswith(".go") for f in lower_files)
+    has_rust = any(f.endswith(".rs") for f in lower_files)
     has_dart = any(f.endswith(".dart") for f in lower_files)
     has_html = any(f.endswith(".html") for f in lower_files)
     has_css = any(f.endswith(".css") for f in lower_files)
     has_vue = any(f.endswith(".vue") for f in lower_files)
+    has_react = any(f.endswith((".jsx", ".tsx")) for f in lower_files)
 
-    # Notebooks / ML / Data Science
-    if has_notebooks:
+    has_any_code = any([has_python, has_java, has_js, has_ts, has_go, has_rust, has_dart, has_notebooks])
+    if not has_any_code and not has_html and not has_css:
+        if any(f.endswith(".md") for f in lower_files):
+            return "DOCUMENTATION_REPOSITORY"
+
+    if has_notebooks and not has_java and not has_react and not has_vue:
         return "JUPYTER_NOTEBOOK"
-    if has_python and any(f in file_names for f in ["requirements.txt", "setup.py", "pyproject.toml"]):
-        lower_all = " ".join(lower_files)
-        if any(kw in lower_all for kw in ["train", "model", "dataset", "ml", "ai", "predict"]):
+
+    # Python projects (Web apps, APIs, CLI tools, or ML)
+    if has_python:
+        has_ml_artifacts = any(f.endswith(_ML_MODEL_EXTS) for f in lower_files)
+        ml_token_hits = path_tokens & _ML_TOKENS
+        is_web_app = bool(
+            (file_names & _WEB_APP_MARKERS)
+            or any("/templates/" in f or "/static/" in f or "/routes/" in f for f in lower_files)
+            or (has_html and has_css)
+        )
+        if has_ml_artifacts or (len(ml_token_hits) >= 2 and not is_web_app) or ("train" in ml_token_hits and not is_web_app):
             return "MACHINE_LEARNING"
+        if has_react or has_vue or has_ts:
+            return "FULL_STACK"
         return "PYTHON"
 
-    # Frontend frameworks
-    if has_ts or has_js:
-        if any("angular" in f or "ng-" in f for f in lower_files):
+    # Frontend / JS / TS frameworks
+    if has_ts or has_js or has_vue:
+        if "angular.json" in file_names or any("angular" in tok for tok in path_tokens):
             return "ANGULAR"
-        if any("vue" in f for f in lower_files) or has_vue:
+        if has_vue or "vue.config.js" in file_names:
             return "VUE"
-        if any("react" in f or "jsx" in f for f in lower_files):
+        if has_react:
             return "REACT"
-        return "JAVASCRIPT"
+        return "TYPESCRIPT" if has_ts else "JAVASCRIPT"
 
     # Java / Spring
     if has_java:
-        if any("pom.xml" == f or "build.gradle" == f for f in file_names):
+        if "pom.xml" in file_names or "build.gradle" in file_names or "build.gradle.kts" in file_names:
             return "SPRING_BOOT"
         return "JAVA"
 
     if has_go:
         return "GO"
+    if has_rust:
+        return "RUST"
     if has_dart:
         return "FLUTTER"
-    if (has_html or has_css) and not has_python:
+    if has_html or has_css:
         return "HTML_CSS"
 
-    lang = (language or "").upper()
-    if lang:
-        return lang
+    lang = (language or "").strip().upper()
+    return lang if lang else "SOFTWARE"
 
     return "STANDARD"
