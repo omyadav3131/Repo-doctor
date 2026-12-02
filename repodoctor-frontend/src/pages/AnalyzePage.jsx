@@ -282,6 +282,18 @@ function AnalyzePage() {
               <div className="repository-meta">
                 <span className="health-badge">{formatLabel(analysis.overall?.repositoryHealth)}</span>
                 {analysis.repository?.archived && <span className="archived-badge">Archived</span>}
+                {analysis.repository?.language && (
+                  <span className="telemetry-pill">{analysis.repository.language}</span>
+                )}
+                {typeof analysis.repository?.stars === "number" && (
+                  <span className="telemetry-pill">★ {analysis.repository.stars}</span>
+                )}
+                {typeof analysis.repository?.fileCount === "number" && analysis.repository.fileCount > 0 && (
+                  <span className="telemetry-pill">{analysis.repository.fileCount} files</span>
+                )}
+                {analysis.repository?.license && (
+                  <span className="telemetry-pill">{analysis.repository.license}</span>
+                )}
               </div>
             </div>
             <div className="results-actions">
@@ -401,16 +413,23 @@ function AnalyzePage() {
               </div>
 
               <div className="filter-tabs">
-                {["ALL", "HIGH", "MEDIUM", "LOW"].map((filter) => (
-                  <button
-                    type="button"
-                    key={filter}
-                    className={`filter-tab ${recommendationFilter === filter ? "active" : ""}`}
-                    onClick={() => setRecommendationFilter(filter)}
-                  >
-                    {filter}
-                  </button>
-                ))}
+                {["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"]
+                  .filter((f) => f === "ALL" || f !== "CRITICAL" || recommendations.some((r) => r.priority === "CRITICAL"))
+                  .map((filter) => {
+                    const count = filter === "ALL"
+                      ? recommendations.length
+                      : recommendations.filter((r) => r.priority === filter).length;
+                    return (
+                      <button
+                        type="button"
+                        key={filter}
+                        className={`filter-tab ${recommendationFilter === filter ? "active" : ""}`}
+                        onClick={() => setRecommendationFilter(filter)}
+                      >
+                        {filter} <span className="filter-count">{count}</span>
+                      </button>
+                    );
+                  })}
               </div>
 
               <div className="recommendation-list">
@@ -448,12 +467,16 @@ function InfoItem({ label, value }) {
 }
 
 function ScoreCard({ label, result, formatLabel }) {
+  const [showFindings, setShowFindings] = useState(false);
   const score = result?.score;
   const isMissing = score === null || score === undefined;
   const safeScore = isMissing ? 0 : Number(score);
   const confidence = result?.confidence;
   const status = result?.status || "UNKNOWN";
   const scoreColorClass = getScoreColorClass(score);
+  const evidenceList = Array.isArray(result?.evidence) ? result.evidence : [];
+  const issuesList = Array.isArray(result?.issues) ? result.issues : [];
+  const totalFindings = evidenceList.length + issuesList.length;
 
   return (
     <div className={`score-breakdown-card ${scoreColorClass}`}>
@@ -476,6 +499,12 @@ function ScoreCard({ label, result, formatLabel }) {
           Confidence: {typeof confidence === "number" ? `${Math.round(confidence * 100)}%` : "N/A"}
         </span>
       </div>
+      {(typeof result?.weight === "number" || typeof result?.contribution === "number") && (
+        <div className="score-weight-row">
+          {typeof result?.weight === "number" && <span>Weight: {Math.round(result.weight * 100)}%</span>}
+          {typeof result?.contribution === "number" && <span>+{result.contribution} pts</span>}
+        </div>
+      )}
       {result?.confidenceReason && (
         <div className="confidence-reason">
            {result.confidenceReason}
@@ -484,6 +513,28 @@ function ScoreCard({ label, result, formatLabel }) {
       <div className="score-track">
         <div className="score-fill" style={{ width: `${Math.min(safeScore, 100)}%` }} />
       </div>
+      {totalFindings > 0 && (
+        <div className="score-findings-wrapper">
+          <button
+            type="button"
+            className="score-details-toggle"
+            onClick={() => setShowFindings((v) => !v)}
+          >
+            <span>{showFindings ? "Hide" : "Inspect"} findings ({totalFindings})</span>
+            <span>{showFindings ? "−" : "+"}</span>
+          </button>
+          {showFindings && (
+            <ul className="score-findings-list">
+              {issuesList.map((item, idx) => (
+                <li key={`i-${idx}`} className="finding-issue">! {item}</li>
+              ))}
+              {evidenceList.map((item, idx) => (
+                <li key={`e-${idx}`} className="finding-evidence">✓ {item}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -494,7 +545,7 @@ function RecommendationAccordion({ rec, formatLabel }) {
   const [expanded, setExpanded] = useState(isHighPriority);
 
   return (
-    <article className={`recommendation-card ${expanded ? 'expanded' : ''}`}>
+    <article className={`recommendation-card priority-border-${String(rec.priority).toLowerCase()} ${expanded ? 'expanded' : ''}`}>
       <button type="button" className="recommendation-header" onClick={() => setExpanded(!expanded)}>
         <div className="recommendation-meta-wrapper">
           <div className="recommendation-meta">
@@ -515,6 +566,28 @@ function RecommendationAccordion({ rec, formatLabel }) {
       {expanded && (
         <div className="recommendation-body">
           <p>{rec.description}</p>
+          {(rec.evidence || rec.example || rec.benefit) && (
+            <div className="rec-diagnostics-grid">
+              {rec.evidence && (
+                <div className="rec-diag-item">
+                  <span>Evidence</span>
+                  <p>{rec.evidence}</p>
+                </div>
+              )}
+              {rec.example && (
+                <div className="rec-diag-item">
+                  <span>Example</span>
+                  <p>{rec.example}</p>
+                </div>
+              )}
+              {rec.benefit && (
+                <div className="rec-diag-item">
+                  <span>Impact</span>
+                  <p>{rec.benefit}</p>
+                </div>
+              )}
+            </div>
+          )}
           {Array.isArray(rec.affectedItems) && rec.affectedItems.length > 0 && (
             <div className="affected-items">
               <span>Affected Items</span>
