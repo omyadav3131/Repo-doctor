@@ -119,7 +119,7 @@ def calculate_overall_score(
                 f"(Weight: {round(redistributed * 100, 2)}%)."
             )
 
-    final_score = int(round(max(0, min(100, final_score_raw))))
+    final_score = int(round(max(0, min(98, final_score_raw))))
     health = _map_health(final_score)
     grade = _calculate_grade(final_score)
     final_status = AnalysisStatus.SUCCESS if not excluded else AnalysisStatus.PARTIAL

@@ -144,7 +144,7 @@ def analyze_hygiene(repository_tree: Dict[str, Any], repository_type: str) -> Di
             evidence.append("CODEOWNERS detected.")
             reasons.append("✔ CODEOWNERS detected")
 
-    total_score = min(100, score_presence + score_completeness + score_quality)
+    total_score = min(98, score_presence + score_completeness + score_quality)
 
     details = {
         "Score Breakdown": {

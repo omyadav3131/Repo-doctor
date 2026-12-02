@@ -177,7 +177,7 @@ def analyze_documentation(
     score_presence = min(30, score_presence)
     score_completeness = min(40, score_completeness)
     score_quality = min(30, score_quality)
-    total_score = score_presence + score_completeness + score_quality
+    total_score = min(98, score_presence + score_completeness + score_quality)
 
     doc_coverage = 0.0
     if total_code_lines > 0:

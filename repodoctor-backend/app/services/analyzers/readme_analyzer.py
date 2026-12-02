@@ -109,7 +109,7 @@ def analyze_readme(readme_data: Optional[Dict[str, Any]], repository_type: str) 
     score_presence = max(0, min(30, score_presence))
     score_completeness = max(0, min(40, int(score_completeness)))
     score_quality = max(0, min(30, score_quality))
-    total_score = score_presence + score_completeness + score_quality
+    total_score = min(98, score_presence + score_completeness + score_quality)
 
     details = {
         "Score Breakdown": {

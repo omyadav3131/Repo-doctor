@@ -236,7 +236,7 @@ def _calculate_score(total, good, weak, generic, merge, conventional, repeated) 
     if generic > 0 or repeated > 0:
         score = min(score, 94)
 
-    return max(0, min(score, 100))
+    return max(0, min(score, 98))
 
 
 def _extract_message(commit_data: Dict[str, Any]) -> Optional[str]:

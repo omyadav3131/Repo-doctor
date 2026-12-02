@@ -115,7 +115,7 @@ def analyze_code_quality(
     massive_files = len(large_files)
     penalty_massive = min(20, massive_files * 5)
 
-    score = max(0, 100 - penalty_massive - penalty_secrets - penalty_debug)
+    score = max(0, min(98, 100 - penalty_massive - penalty_secrets - penalty_debug))
 
     breakdown = {"Base Score": 100}
     if penalty_massive > 0:

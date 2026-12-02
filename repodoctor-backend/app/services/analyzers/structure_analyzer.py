@@ -210,7 +210,7 @@ def analyze_structure(
     score_presence = min(30, score_presence)
     score_completeness = min(35, score_completeness)
     score_quality = min(35, score_quality)
-    total_score = score_presence + score_completeness + score_quality
+    total_score = min(98, score_presence + score_completeness + score_quality)
 
     # Failsafe for truly empty repos
     total_blobs = sum(1 for i in tree if _is_blob(i))
